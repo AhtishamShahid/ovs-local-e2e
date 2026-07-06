@@ -5,3 +5,6 @@ e2e/node_modules/
 mock-dropbox/.venv/
 mock-dropbox/.pytest_cache/
 mock-dropbox/__pycache__/
+fake-mediaconvert/.venv/
+fake-mediaconvert/.pytest_cache/
+fake-mediaconvert/__pycache__/
