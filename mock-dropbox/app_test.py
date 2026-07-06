@@ -17,3 +17,15 @@ def test_upload_token_download():
     # OVS's parse_content_metadata reads name/size from this header (as real Dropbox returns).
     meta = json.loads(dl.headers["Dropbox-API-Result"])
     assert meta["name"] == "clip.mp4" and meta["size"] == len(b"BYTES")
+
+
+def test_cors_headers_present():
+    cl = c()
+    # simple request
+    up = cl.post("/upload", data={"file": (io.BytesIO(b"X"), "a.mp4")},
+                 content_type="multipart/form-data")
+    assert up.headers.get("Access-Control-Allow-Origin") == "*"
+    # preflight (Flask may auto-handle OPTIONS as 200; our catch-all returns 204 — both fine)
+    pre = cl.options("/upload")
+    assert pre.status_code in (200, 204)
+    assert pre.headers.get("Access-Control-Allow-Origin") == "*"

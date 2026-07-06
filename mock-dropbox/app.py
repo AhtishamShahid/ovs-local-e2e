@@ -6,6 +6,19 @@ STORE = os.environ.get("STORE_DIR", "/data")
 os.makedirs(STORE, exist_ok=True)
 PUBLIC_BASE = os.environ.get("PUBLIC_BASE", "http://mock-dropbox.odl.local:8000")
 
+@app.after_request
+def _cors(resp):
+    # The browser chooser shim fetch()es /upload cross-origin from the OVS page.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "*"
+    return resp
+
+@app.route("/", defaults={"_p": ""}, methods=["OPTIONS"])
+@app.route("/<path:_p>", methods=["OPTIONS"])
+def _preflight(_p):
+    return ("", 204)
+
 @app.post("/upload")
 def upload():
     f = request.files["file"]; fid = uuid.uuid4().hex
