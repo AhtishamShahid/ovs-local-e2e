@@ -38,18 +38,24 @@ dc() { docker compose \
 dc up -d                      # start everything (MinIO, mocks, keycloak, web, celery, nginx…)
 # app at http://ovs.odl.local:8089  ; MinIO console http://localhost:9001 (minioadmin/minioadmin)
 
-# Keycloak test user (set once): user@ovs.local / Test@12345
+# Keycloak users (passwords set via kcadm): admin@ovs.local / Admin@12345 (superuser),
+# user@ovs.local / Test@12345 (regular). The e2e logs in as admin@ (upload rights).
 cd e2e && npm i && npx playwright install chromium
-npx playwright test --reporter=line
+npx playwright test --reporter=line     # -> 1 passed
 ```
 
 ## Status / known gaps
-- **Pipeline validated end-to-end server-side:** ingest (mock-dropbox → MinIO) →
-  fake transcode → `COMPLETE` → both playback sources (`video__index.m3u8` HLS and
-  `video_custom.mp4`) resolve in MinIO (HTTP 200).
-- **Browser e2e** (`e2e/flow.spec.mjs`) requires the `/etc/hosts` aliases above; its
-  upload-trigger selector and the videos-list API path may need finalizing against the
-  live UI on first run.
+- **✅ Browser e2e GREEN** (`e2e/flow.spec.mjs`): real Keycloak login in headless Chromium →
+  create collection → upload via mock-dropbox → real `/api/v0/upload_videos/` → poll to
+  `COMPLETE` → a MinIO playback URL resolves (HTTP < 400). Runs in ~8s. It drives the real
+  upload API from the authenticated browser session (rather than clicking the React
+  Dropbox chooser, which loads real `dropins.js`); `dropbox-shim.js` is provided for the
+  chooser-click path if you prefer it.
+- **Pipeline also validated directly:** ingest (mock-dropbox → MinIO) → fake transcode →
+  `COMPLETE` → both playback sources (`video__index.m3u8` HLS and `video_custom.mp4`)
+  resolve in MinIO (HTTP 200).
+- The harness sets `VIDEO_STATUS_UPDATE_FREQUENCY=10` so the completion beat runs every
+  10s (default is 60), keeping the e2e fast.
 - **Thumbnail poster is a known minor gap:** OVS's `results.json` records the thumbnail
   without the transcode prefix (`ovs-thumbnail/{vk}/…`), while the CreateJob destination
   uses the transcode prefix, so the seeded thumbnail key doesn't match. Video playback
