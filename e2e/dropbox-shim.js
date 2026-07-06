@@ -16,7 +16,17 @@ window.Dropbox = {
     input.accept = "video/*";
     input.onchange = async () => {
       const res = await window.__mockDropboxUpload(input.files[0]);
-      opts.success([{ link: res.link, name: res.name, bytes: input.files[0].size }]);
+      // Match the Dropbox chooser file-object shape OVS's DropboxFileSerializer requires.
+      opts.success([
+        {
+          link: res.link,
+          name: res.name,
+          bytes: input.files[0].size,
+          icon: "https://www.dropbox.com/static/images/icon.png",
+          thumbnailLink: "https://www.dropbox.com/static/images/thumb.png",
+          isDir: false,
+        },
+      ]);
     };
     input.click();
   },
