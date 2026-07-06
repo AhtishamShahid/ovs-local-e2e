@@ -1,0 +1,7 @@
+{
+  "name": "ovs-e2e",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.47.0"
+  }
+}
