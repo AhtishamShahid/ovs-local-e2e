@@ -1,0 +1,4 @@
+ovs_local_harness/__pycache__/
+*.pyc
+e2e/node_modules/
+.superpowers/
