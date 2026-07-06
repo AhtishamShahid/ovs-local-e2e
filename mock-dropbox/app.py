@@ -27,7 +27,16 @@ def dl():
     arg = json.loads(request.headers.get("Dropbox-API-Arg", "{}"))
     fid = arg.get("url", "").rstrip("/").split("/files/")[-1]
     p = os.path.join(STORE, fid)
-    return send_file(p) if fid and os.path.exists(p) else abort(404)
+    if not fid or not os.path.exists(p):
+        abort(404)
+    name_path = p + ".name"
+    name = open(name_path).read() if os.path.exists(name_path) else fid
+    resp = send_file(p, download_name=name)
+    # Real Dropbox returns file metadata in this header; OVS's parse_content_metadata reads it.
+    resp.headers["Dropbox-API-Result"] = json.dumps(
+        {"name": name, "size": os.path.getsize(p)}
+    )
+    return resp
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=8000)

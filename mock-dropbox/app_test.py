@@ -14,3 +14,6 @@ def test_upload_token_download():
     dl = cl.post("/2/sharing/get_shared_link_file",
                  headers={"Dropbox-API-Arg": json.dumps({"url": up["link"]})})
     assert dl.status_code == 200 and dl.data == b"BYTES"
+    # OVS's parse_content_metadata reads name/size from this header (as real Dropbox returns).
+    meta = json.loads(dl.headers["Dropbox-API-Result"])
+    assert meta["name"] == "clip.mp4" and meta["size"] == len(b"BYTES")
