@@ -1,0 +1,60 @@
+services:
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/data]
+    networks:
+      default:
+        aliases: [ovs-minio.odl.local]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "
+      until (mc alias set local http://minio:9000 minioadmin minioadmin) do sleep 1; done;
+      for b in ovs-video ovs-transcode ovs-thumbnail ovs-subtitle ovs-watch; do
+        mc mb -p local/$$b; mc anonymous set download local/$$b; done;
+      echo buckets-ready"
+
+  web:
+    volumes:
+      - /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/ovs_local_harness:/opt/harness/ovs_local_harness:ro
+    environment: &harness-env
+      PYTHONPATH: /opt/harness:/src
+      DJANGO_SETTINGS_MODULE: ovs_local_harness.settings
+      ENFORCE_MANDATORY_SETTINGS: "False"
+      AWS_ENDPOINT_URL_S3: http://ovs-minio.odl.local:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_REGION: us-east-1
+      VIDEO_S3_BUCKET: ovs-video
+      VIDEO_S3_TRANSCODE_BUCKET: ovs-transcode
+      VIDEO_S3_THUMBNAIL_BUCKET: ovs-thumbnail
+      VIDEO_S3_SUBTITLE_BUCKET: ovs-subtitle
+      VIDEO_S3_WATCH_BUCKET: ovs-watch
+      VIDEO_S3_TRANSCODE_PREFIX: transcoded
+      VIDEO_S3_TRANSCODE_ENDPOINT: http://fake-mediaconvert.odl.local:8080
+      VIDEO_LOCAL_PLAYBACK_ENDPOINT: http://ovs-minio.odl.local:9000
+      DROPBOX_OAUTH_TOKEN_URL: http://mock-dropbox.odl.local:8000/oauth2/token
+      DROPBOX_SHARED_LINK_FILE_URL: http://mock-dropbox.odl.local:8000/2/sharing/get_shared_link_file
+      DROPBOX_KEY: local-dev-key
+      DROPBOX_SECRET: local-dev-secret
+      DROPBOX_REFRESH_TOKEN: local-dev-refresh
+      USE_KEYCLOAK: "True"
+      SOCIAL_AUTH_KEYCLOAK_KEY: odl-video-app
+      SOCIAL_AUTH_KEYCLOAK_SECRET: odl-video-secret-2025
+      SOCIAL_AUTH_KEYCLOAK_AUTHORIZATION_URL: http://kc.odl.local:7080/realms/ovs-local/protocol/openid-connect/auth
+      SOCIAL_AUTH_KEYCLOAK_ACCESS_TOKEN_URL: http://kc.odl.local:7080/realms/ovs-local/protocol/openid-connect/token
+
+  celery:
+    volumes:
+      - /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/ovs_local_harness:/opt/harness/ovs_local_harness:ro
+    environment: *harness-env
+
+volumes:
+  minio-data: {}
