@@ -5,6 +5,9 @@
 HARNESS_DIR := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 OVS_DIR     ?= $(abspath $(HARNESS_DIR)/../odl-video-service)
 
+# docker compose substitutes ${HARNESS_ROOT} in docker-compose.harness.yml
+export HARNESS_ROOT := $(HARNESS_DIR)
+
 # merged docker compose (OVS base + harness overlay)
 DC := docker compose \
 	-f $(OVS_DIR)/docker-compose.yml \
@@ -15,8 +18,8 @@ KC := $(DC) exec -T keycloak /opt/keycloak/bin/kcadm.sh
 
 .DEFAULT_GOAL := help
 .PHONY: help hosts setup up down stop reset ps health logs logs-web logs-celery \
-        logs-mc logs-dropbox logs-keycloak build keycloak-passwords keycloak-pubkey \
-        test test-install ui pipeline status shell minio open
+        logs-mc logs-dropbox logs-keycloak build restart nginx keycloak-passwords \
+        keycloak-pubkey test test-install ui pipeline status shell minio open
 
 ## ----- Help -----
 help: ## Show this help
@@ -62,6 +65,14 @@ health: ## Curl-check every service
 
 build: ## Rebuild the mock service images
 	$(DC) up -d --build mock-dropbox fake-mediaconvert
+
+restart: ## Recreate web+celery (after code/.env change) and bounce nginx
+	$(DC) up -d --force-recreate web celery
+	$(DC) restart nginx
+	@echo "recreated web/celery + bounced nginx"
+
+nginx: ## Bounce nginx (fixes a 502 after web was recreated)
+	$(DC) restart nginx
 
 ## ----- Logs -----
 logs: ## Follow web + celery logs

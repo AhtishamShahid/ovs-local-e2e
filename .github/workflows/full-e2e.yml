@@ -1,0 +1,82 @@
+name: Full E2E (manual)
+
+# EXPERIMENTAL / best-effort. Runs the entire harness in CI: checks out OVS,
+# builds its image, brings up the merged stack, and runs the Playwright e2e.
+# It is heavy (image build + Keycloak boot) and may need tuning, so it is
+# manual-only (workflow_dispatch) and never gates pushes/PRs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ovs_ref:
+        description: "odl-video-service git ref to test against"
+        default: "main"
+
+jobs:
+  full-e2e:
+    name: full browser e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout harness
+        uses: actions/checkout@v4
+        with:
+          path: ovs-local-e2e
+
+      - name: Checkout odl-video-service
+        uses: actions/checkout@v4
+        with:
+          repository: mitodl/odl-video-service
+          ref: ${{ github.event.inputs.ovs_ref }}
+          path: odl-video-service
+
+      - name: Host aliases
+        run: |
+          echo "127.0.0.1 ovs.odl.local ovs-minio.odl.local kc.odl.local mock-dropbox.odl.local fake-mediaconvert.odl.local" | sudo tee -a /etc/hosts
+
+      - name: Prepare OVS .env
+        working-directory: odl-video-service
+        run: cp .env.example .env || true
+
+      - name: Build OVS image
+        working-directory: odl-video-service
+        run: docker compose build web
+
+      - name: Start stack
+        working-directory: ovs-local-e2e
+        env:
+          OVS_DIR: ${{ github.workspace }}/odl-video-service
+        run: |
+          make up OVS_DIR="$OVS_DIR"
+          # give web time to migrate/collectstatic
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: ovs.odl.local:8089" http://localhost:8089/ || true)
+            [ "$code" != "000" ] && [ "$code" != "502" ] && break
+            sleep 10
+          done
+
+      - name: Keycloak setup
+        working-directory: ovs-local-e2e
+        env:
+          OVS_DIR: ${{ github.workspace }}/odl-video-service
+        run: |
+          make keycloak-passwords OVS_DIR="$OVS_DIR" || true
+          KEY=$(curl -s http://localhost:7080/realms/ovs-local | python3 -c "import sys,json;print(json.load(sys.stdin)['public_key'])")
+          echo "Fetched realm key (len ${#KEY}); ensure docker-compose.harness.yml has SOCIAL_AUTH_KEYCLOAK_PUBLIC_KEY set."
+
+      - name: Run e2e
+        working-directory: ovs-local-e2e/e2e
+        run: |
+          npm i
+          npx playwright install --with-deps chromium
+          npx playwright test --reporter=line
+
+      - name: Diagnostics on failure
+        if: failure()
+        working-directory: ovs-local-e2e
+        env:
+          OVS_DIR: ${{ github.workspace }}/odl-video-service
+        run: |
+          make ps OVS_DIR="$OVS_DIR" || true
+          make logs-web OVS_DIR="$OVS_DIR" &
+          sleep 3; kill %1 || true

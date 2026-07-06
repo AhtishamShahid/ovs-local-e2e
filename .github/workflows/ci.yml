@@ -1,0 +1,55 @@
+name: CI
+
+# Fast, self-contained checks that need neither the OVS image nor the full stack:
+# the mock services' unit tests + static validation of the harness.
+# (The full browser e2e needs the OVS stack — see full-e2e.yml, run manually.)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  mock-tests:
+    name: mock service unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: mock-dropbox
+        working-directory: mock-dropbox
+        env:
+          STORE_DIR: /tmp/mock-store
+        run: |
+          pip install -r requirements.txt
+          python -m pytest app_test.py -v
+      - name: fake-mediaconvert
+        working-directory: fake-mediaconvert
+        run: |
+          pip install -r requirements.txt
+          python -m pytest app_test.py -v
+
+  static:
+    name: static checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: node syntax check (e2e scripts)
+        run: |
+          node --check e2e/flow.spec.mjs
+          node --check e2e/manual-ui.mjs
+          node --check e2e/dropbox-shim.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: python compile (harness) + compose YAML
+        run: |
+          python -m py_compile ovs_local_harness/*.py
+          pip install pyyaml
+          python -c "import yaml; yaml.safe_load(open('docker-compose.harness.yml')); print('harness compose YAML ok')"
+      - name: makefile targets resolve
+        run: make help >/dev/null && echo "make help ok"

@@ -104,7 +104,7 @@ EOF
 
 **2. Define the merged compose helper** (add to your shell / paste per session):
 ```bash
-dc() { docker compose \
+dc() { HARNESS_ROOT=~/Desktop/mit/ovs-local-e2e docker compose \
   -f ~/Desktop/mit/odl-video-service/docker-compose.yml \
   -f ~/Desktop/mit/ovs-local-e2e/docker-compose.harness.yml \
   --project-directory ~/Desktop/mit/odl-video-service "$@"; }
@@ -215,8 +215,10 @@ Transcoding is mocked (no % bar); a video goes **Transcoding → Complete** with
 
 ## Troubleshooting
 
-- **502 from nginx right after `dc up`** — `web` is still running collectstatic/migrate;
-  wait ~1–2 min (`dc logs -f web`).
+- **502 from nginx** — either `web` is still running collectstatic/migrate (wait ~1–2 min,
+  `make logs-web`), or `web` was recreated and nginx cached its old IP — bounce it with
+  `make nginx`. After a code/.env change, `make restart` recreates web+celery and bounces
+  nginx in one step.
 - **Keycloak slow on first boot** — realm import under emulation takes a bit; poll
   `curl -s -o /dev/null -w '%{http_code}' http://localhost:7080/realms/ovs-local`.
 - **Video stuck on `Transcoding`** — confirm the beat is firing

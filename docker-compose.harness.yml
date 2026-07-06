@@ -23,7 +23,7 @@ services:
 
   web:
     volumes:
-      - /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/ovs_local_harness:/opt/harness/ovs_local_harness:ro
+      - ${HARNESS_ROOT}/ovs_local_harness:/opt/harness/ovs_local_harness:ro
     environment: &harness-env
       PYTHONPATH: /opt/harness:/src
       DJANGO_SETTINGS_MODULE: ovs_local_harness.settings
@@ -55,11 +55,11 @@ services:
 
   celery:
     volumes:
-      - /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/ovs_local_harness:/opt/harness/ovs_local_harness:ro
+      - ${HARNESS_ROOT}/ovs_local_harness:/opt/harness/ovs_local_harness:ro
     environment: *harness-env
 
   mock-dropbox:
-    build: /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/mock-dropbox
+    build: ${HARNESS_ROOT}/mock-dropbox
     environment:
       PUBLIC_BASE: http://mock-dropbox.odl.local:8000
     ports: ["8090:8000"]
@@ -69,7 +69,7 @@ services:
         aliases: [mock-dropbox.odl.local]
 
   fake-mediaconvert:
-    build: /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/fake-mediaconvert
+    build: ${HARNESS_ROOT}/fake-mediaconvert
     environment:
       S3_ENDPOINT: http://minio:9000
       AWS_ACCESS_KEY_ID: minioadmin
