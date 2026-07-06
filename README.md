@@ -10,6 +10,21 @@ injected at container runtime from this directory.
 
 ---
 
+## Quick start (Make)
+
+A `Makefile` wraps every command below. Run `make` (or `make help`) to list targets.
+
+```bash
+make setup      # one-time: /etc/hosts, start stack, Keycloak passwords, install Playwright
+make up         # start everything          make down / make reset   # stop / full wipe
+make test       # automated browser e2e     make ui                  # manual UI browser
+make pipeline   # drive upload->Complete    make status              # recent video statuses
+make health     # check all services        make logs-mc             # transcode-job logs
+make minio      # open MinIO console
+```
+`make setup` runs the full first-time flow; after that `make up && make test` is enough.
+Prefer explicit commands? They're all documented below.
+
 ## Table of contents
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
