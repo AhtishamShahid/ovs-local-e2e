@@ -56,5 +56,16 @@ services:
       - /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/ovs_local_harness:/opt/harness/ovs_local_harness:ro
     environment: *harness-env
 
+  mock-dropbox:
+    build: /Users/ahtisham.shahid/Desktop/mit/ovs-local-e2e/mock-dropbox
+    environment:
+      PUBLIC_BASE: http://mock-dropbox.odl.local:8000
+    ports: ["8090:8000"]
+    volumes: [mock-dropbox-data:/data]
+    networks:
+      default:
+        aliases: [mock-dropbox.odl.local]
+
 volumes:
   minio-data: {}
+  mock-dropbox-data: {}

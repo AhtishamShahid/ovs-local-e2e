@@ -2,3 +2,6 @@ ovs_local_harness/__pycache__/
 *.pyc
 e2e/node_modules/
 .superpowers/
+mock-dropbox/.venv/
+mock-dropbox/.pytest_cache/
+mock-dropbox/__pycache__/
