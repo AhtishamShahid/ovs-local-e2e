@@ -1,10 +1,8 @@
-ovs_local_harness/__pycache__/
+__pycache__/
 *.pyc
+.venv/
+**/.venv/
 e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
 .superpowers/
-mock-dropbox/.venv/
-mock-dropbox/.pytest_cache/
-mock-dropbox/__pycache__/
-fake-mediaconvert/.venv/
-fake-mediaconvert/.pytest_cache/
-fake-mediaconvert/__pycache__/

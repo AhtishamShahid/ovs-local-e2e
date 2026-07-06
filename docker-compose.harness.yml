@@ -46,6 +46,7 @@ services:
       DROPBOX_SECRET: local-dev-secret
       DROPBOX_REFRESH_TOKEN: local-dev-refresh
       USE_KEYCLOAK: "True"
+      VIDEO_STATUS_UPDATE_FREQUENCY: "10"
       SOCIAL_AUTH_KEYCLOAK_KEY: odl-video-app
       SOCIAL_AUTH_KEYCLOAK_SECRET: odl-video-secret-2025
       SOCIAL_AUTH_KEYCLOAK_AUTHORIZATION_URL: http://kc.odl.local:7080/realms/ovs-local/protocol/openid-connect/auth
