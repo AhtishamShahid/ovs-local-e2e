@@ -75,6 +75,9 @@ services:
       AWS_ACCESS_KEY_ID: minioadmin
       AWS_SECRET_ACCESS_KEY: minioadmin
       AWS_REGION: us-east-1
+      # Lets the encoder also write the poster at the transcode-prefix-stripped key
+      # that OVS's config/results.json records (see fake-mediaconvert/app.py).
+      VIDEO_S3_TRANSCODE_PREFIX: transcoded
     ports: ["8091:8080"]
     depends_on: [minio]
     networks:

@@ -107,11 +107,17 @@ test: ## Run the automated browser e2e (headless)
 ui: ## Open a real browser to test the upload UI manually
 	cd $(HARNESS_DIR)/e2e && node manual-ui.mjs
 
-pipeline: ## Drive the pipeline via shell (upload -> transcode -> Complete)
-	@head -c 4096 /dev/urandom > /tmp/ovs_clip.mp4
+pipeline: ## Drive the pipeline via shell (upload -> real transcode -> Complete)
+	@echo "generating a real test clip (ffmpeg in fake-mediaconvert)..."
+	@$(DC) exec -T fake-mediaconvert ffmpeg -y -hide_banner -loglevel error \
+		-f lavfi -i testsrc=duration=5:size=640x360:rate=24 \
+		-f lavfi -i sine=frequency=440:duration=5 \
+		-c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -shortest \
+		/tmp/ovs_clip.mp4
+	@$(DC) cp fake-mediaconvert:/tmp/ovs_clip.mp4 /tmp/ovs_clip.mp4
 	@LINK=$$(curl -s -F "file=@/tmp/ovs_clip.mp4" http://localhost:8090/upload | python3 -c "import sys,json;print(json.load(sys.stdin)['link'])"); \
-	printf 'from django.conf import settings\nfrom django.contrib.auth import get_user_model\nfrom ui.models import Collection,Video,VideoFile\nfrom cloudsync import tasks,api\nu=get_user_model().objects.first()\nc=Collection.objects.create(title="mk",owner=u)\nv=Video.objects.create(source_url="%s",title="clip.mp4",collection=c)\nVideoFile.objects.create(s3_object_key=v.get_s3_key(),video_id=v.id,bucket_name=settings.VIDEO_S3_BUCKET)\ntasks.stream_to_s3.apply(args=[v.id]).get()\ntasks.transcode_from_s3.apply(args=[v.id]).get()\nv.refresh_from_db();api.refresh_status(v,v.encode_jobs.latest("created_at"));v.refresh_from_db()\nprint("STATUS:",v.status)\n[print(f.encoding,"->",f.cloudfront_url) for f in v.videofile_set.all()]\n' "$$LINK" \
-	| $(DC) exec -T web python manage.py shell 2>/dev/null | grep -E "STATUS:|->"
+	$(DC) exec -T -e OVS_SOURCE_LINK="$$LINK" web python manage.py shell \
+		< $(HARNESS_DIR)/scripts/drive_pipeline.py 2>/dev/null | grep -E "STATUS:|->"
 
 status: ## Show recent videos and their status
 	@$(DC) exec -T web python manage.py shell -c \
