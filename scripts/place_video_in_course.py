@@ -7,9 +7,9 @@ from opaque_keys.edx.keys import CourseKey
 from openedx.core.djangoapps.video_config.models import HLSPlaybackEnabledFlag
 from xmodule.modulestore.django import modulestore
 
-COURSE = "course-v1:OpenedX+DemoX+DemoCourse"
-EDX_VIDEO_ID = "eca9f007-8cfb-4df2-a5eb-e67d07cad7d8"
-DISPLAY = "OVS Real Transcode Test"
+COURSE = os.environ.get("OVS_EDX_COURSE", "course-v1:OpenedX+DemoX+DemoCourse")
+EDX_VIDEO_ID = os.environ.get("OVS_EDX_VIDEO_ID", "eca9f007-8cfb-4df2-a5eb-e67d07cad7d8")
+DISPLAY = os.environ.get("OVS_BLOCK_NAME", "OVS Real Transcode Test")
 
 # Offer HLS in the web player for all courses (idempotent).
 flag = HLSPlaybackEnabledFlag.current()
@@ -43,6 +43,13 @@ def first_vertical(item):
 parent = first_vertical(store.get_course(course_key))
 block = store.create_child(user.id, parent.location, "video", fields={"display_name": DISPLAY})
 block.edx_video_id = EDX_VIDEO_ID
+# A new Video component ships with edX's demo YouTube id (3_yD_cEKoCk), which the player
+# prefers over the edx_video_id. Clear it (and any html5 sources) so our OVS HLS/MP4 plays.
+block.youtube_id_1_0 = ""
+block.youtube_id_0_75 = ""
+block.youtube_id_1_25 = ""
+block.youtube_id_1_5 = ""
+block.html5_sources = []
 store.update_item(block, user.id)
 store.publish(block.location, user.id)
 print("PLACED under unit:", str(parent.location))
