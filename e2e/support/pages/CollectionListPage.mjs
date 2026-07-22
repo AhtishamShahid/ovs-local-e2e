@@ -10,7 +10,11 @@ export class CollectionListPage {
     await this.createButton.click();
   }
   collectionLink(title) {
-    return this.page.getByRole("link", { name: title, exact: false });
+    // Scope to the main content list; the left nav drawer renders the same
+    // collection links with mdc-list-item but is off-screen/unclickable.
+    return this.page
+      .locator(".collection-list-content")
+      .getByRole("link", { name: title, exact: false });
   }
   async openCollection(title) {
     await this.collectionLink(title).first().click();

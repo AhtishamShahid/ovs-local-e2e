@@ -4,6 +4,9 @@ const MOCK = "http://mock-dropbox.odl.local:8090";
 // file to mock-dropbox and invokes success() with the chooser payload shape
 // the OVS upload handler expects.
 export async function installDropboxShim(page, { fileName = "e2e-clip.mp4" } = {}) {
+  // Block the real Dropbox SDK so it can't overwrite our window.Dropbox shim
+  // (react-dropbox-chooser loads dropins.js, which otherwise replaces choose()).
+  await page.route(/dropbox\.com\/static\/api\/2\/dropins\.js/, (route) => route.abort());
   await page.addInitScript(
     ({ mock, fileName }) => {
       window.Dropbox = {

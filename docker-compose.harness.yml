@@ -58,6 +58,13 @@ services:
       - ${HARNESS_ROOT}/ovs_local_harness:/opt/harness/ovs_local_harness:ro
     environment: *harness-env
 
+  # Container image ships Node 24.17.0 but package.json pins engines.node 24.16.0,
+  # so Yarn's strict engine check aborts the webpack build and no JS bundle is served.
+  # Relax the check here (harness-side only; app repo untouched) so the UI renders for e2e.
+  watch:
+    environment:
+      YARN_IGNORE_ENGINES: "true"
+
   mock-dropbox:
     build: ${HARNESS_ROOT}/mock-dropbox
     environment:
