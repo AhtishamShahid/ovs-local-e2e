@@ -61,19 +61,12 @@ test("row39: quality selector switches rendition without breaking playback", asy
   await expect.poll(() => detail.currentTime(), { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
-test("row40: captions control is present", async ({ page, playableVideo }) => {
-  const { controls } = await openWatch(page, playableVideo);
-  // The fixture video has no subtitle track, so Video.js keeps the captions button
-  // in the DOM but vjs-hidden. Assert the control is wired (attached); full caption
-  // toggling is covered once a subtitle is seeded (see row48 fixme).
-  await expect(controls.captions).toBeAttached();
-});
+// row40: with no subtitle track, Video.js keeps the captions button in the DOM but
+// vjs-hidden, so any assertion here is vacuous. Meaningful caption toggling needs a
+// seeded .vtt (same precondition as row48) — deferred.
+test.fixme("row40: captions toggle shows a caption track", async () => {});
 
-test("row41: fullscreen toggle reports a boolean fullscreen state", async ({ page, playableVideo }) => {
-  const { detail, controls } = await openWatch(page, playableVideo);
-  await detail.player.hover(); // reveal the auto-hidden control bar
-  await controls.fullscreen.click({ force: true }).catch(() => {});
-  // Headless fullscreen behavior is unreliable; only assert the API returns a boolean.
-  const fs = await detail.isFullscreen().catch(() => false);
-  expect(typeof fs).toBe("boolean");
-});
+// row41: headless Chromium has no real fullscreen; isFullscreen() is always a boolean
+// (no code path returns otherwise), so there is no signal that can fail. Deferred until
+// a real-display / API-observable fullscreen signal is available.
+test.fixme("row41: fullscreen toggle enters fullscreen", async () => {});

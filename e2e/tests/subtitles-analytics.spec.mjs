@@ -4,13 +4,15 @@ import { ROLES } from "../support/roles.mjs";
 
 test.use({ storageState: ROLES.superuser.storageState });
 
-test("row49: analytics overlay toggles on for a video admin", async ({ page, playableVideo }) => {
+test("row49: analytics button toggles the overlay container", async ({ page, playableVideo }) => {
   const detail = new VideoDetailPage(page);
   await detail.goto(playableVideo.watchUrl);
+  // The overlay container (VideoDetailPage.renderAnalyticsOverlay) is rendered only
+  // when the toggle is on. We verify the button toggles the container; asserting the
+  // inner analytics *data* renders would need a stubbed analytics endpoint (see row50/51).
+  await expect(page.locator(".analytics-overlay-container")).toHaveCount(0);
   await detail.analyticsButton.click(); // superuser is is_video_admin
-  // Tolerant selector: exact overlay class unconfirmed against the live DOM.
-  const overlay = page.locator("[class*=analytics], .video-analytics-overlay").first();
-  await expect(overlay).toBeVisible();
+  await expect(page.locator(".analytics-overlay-container")).toBeVisible();
 });
 
 // row48: subtitle download requires a .vtt uploaded to the fixture video first (via the
