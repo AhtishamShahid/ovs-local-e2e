@@ -61,12 +61,23 @@ test("row39: quality selector switches rendition without breaking playback", asy
   await expect.poll(() => detail.currentTime(), { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
-// row40: with no subtitle track, Video.js keeps the captions button in the DOM but
-// vjs-hidden, so any assertion here is vacuous. Meaningful caption toggling needs a
-// seeded .vtt (same precondition as row48) — deferred.
-test.fixme("row40: captions toggle shows a caption track", async () => {});
+// row40 (captions) lives in subtitles-analytics.spec.mjs — it needs a video with a
+// seeded .vtt subtitle track (the subtitledVideo fixture), not the plain fixture here.
 
-// row41: headless Chromium has no real fullscreen; isFullscreen() is always a boolean
-// (no code path returns otherwise), so there is no signal that can fail. Deferred until
-// a real-display / API-observable fullscreen signal is available.
-test.fixme("row41: fullscreen toggle enters fullscreen", async () => {});
+test("row41: fullscreen control triggers the player's fullscreen request", async ({ page, playableVideo }) => {
+  await openWatch(page, playableVideo); // ensures the player is mounted
+  // Headless Chromium can't truly enter fullscreen. Spy on the player's requestFullscreen,
+  // then fire a native DOM click on the control (the control bar auto-hides, so Playwright's
+  // actionability click is unreliable) — this proves the control is wired to fullscreen.
+  const requested = await page.evaluate(() => {
+    const p = videojs.getAllPlayers()[0];
+    let called = false;
+    p.requestFullscreen = () => {
+      called = true;
+      return Promise.resolve();
+    };
+    document.querySelector("button.vjs-fullscreen-control").click();
+    return called;
+  });
+  expect(requested).toBe(true);
+});

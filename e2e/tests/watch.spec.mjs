@@ -1,5 +1,6 @@
 import { test, expect } from "../support/fixtures/playableVideo.mjs";
 import { VideoDetailPage } from "../support/pages/VideoDetailPage.mjs";
+import { createCollectionAndUpload, waitForPlayer } from "../support/seed.mjs";
 import { ROLES } from "../support/roles.mjs";
 
 test.use({ storageState: ROLES.superuser.storageState });
@@ -11,17 +12,24 @@ test("row32: opening a COMPLETE video mounts the player", async ({ page, playabl
   await expect(detail.title).toBeVisible();
 });
 
-// row33: seeding a still-processing video requires opening the watch page before the
-// transcode job completes (a race against the harness's real ffmpeg pipeline) — the
-// controller will decide whether a live-only seed sequence is feasible.
-test.fixme(
-  "row33: a still-transcoding video shows the processing message",
-  async () => {},
-);
+test("row33: a still-transcoding video shows the processing message", async ({ page }) => {
+  // Upload, then open the watch page immediately — before the beat marks it COMPLETE.
+  const { watchUrl } = await createCollectionAndUpload(page);
+  await page.goto(watchUrl);
+  await expect(page.getByText("Video is processing, check back later")).toBeVisible();
+  await expect(page.locator(".video-js")).toHaveCount(0);
+});
 
-// row34: seeding a genuinely errored transcode (e.g. forcing fake-mediaconvert to fail)
-// is a controller/live task, not something to fake from this spec.
-test.fixme(
-  "row34: an errored video shows the error message",
-  async () => {},
-);
+test("row34: an errored video shows the error message", async ({ page }) => {
+  test.setTimeout(180_000);
+  // Upload non-decodable bytes so fake-mediaconvert's ffmpeg fails -> transcode ERROR.
+  const { watchUrl } = await createCollectionAndUpload(page, { corrupt: true });
+  // Reload until the watch page reflects the errored state (beat updates status ~10s).
+  await expect
+    .poll(async () => {
+      await page.goto(watchUrl);
+      return page.getByText("Something went wrong").count();
+    }, { timeout: 150_000, intervals: [3000, 5000, 5000] })
+    .toBeGreaterThan(0);
+  await expect(page.locator(".video-js")).toHaveCount(0);
+});
