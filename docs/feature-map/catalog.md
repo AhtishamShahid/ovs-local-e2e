@@ -7,7 +7,7 @@ component tree in `odl-video-service/static/js`. One subsection per feature.
 
 ### 1.1 Collection list, search, and pagination
 
-`CollectionListPage` (`static/js/containers/CollectionListPage.js`) renders "My Collections" as a two-line MDC list, each row linking to `CollectionDetailPage` via `makeCollectionUrl`. A free-text search input (`renderSearchInput`) filters the list by writing a `?search=` query param into the URL and re-dispatching `collectionsPagination.getPage`; a `Paginator` component advances/retreats pages using the same pagination state. On a data error the page shows `ErrorMessages.UnableToLoadData`; while loading it shows `LoadingIndicator`. This page is available to any authenticated user, but only shows collections the user owns or administers.
+`CollectionListPage` (`static/js/containers/CollectionListPage.js`) renders "My Collections" as a two-line MDC list, each row linking to `CollectionDetailPage` via `makeCollectionUrl`. A free-text search input (`renderSearchInput`) filters the list by writing a `?search=` query param into the URL and re-dispatching `collectionsPagination.getPage`; a `Paginator` component advances/retreats pages using the same pagination state. On a data error the page shows `ErrorMessages.UnableToLoadData`; while loading it shows `LoadingIndicator`. This page is available to any authenticated user. The list is filtered server-side by `CollectionViewSet.get_queryset` via `Collection.objects.all_viewable` (`ui/models.py`): a user sees collections they **own**, **administer** (via an `admin_lists` KeycloakGroup), **or have view access to** (via a `view_lists` KeycloakGroup); superusers see all.
 
 ### 1.2 Create a new collection
 

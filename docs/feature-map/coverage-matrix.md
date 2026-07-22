@@ -7,7 +7,7 @@ Backlog + traceability record. One row per discrete UI feature.
 
 | Area | Route / Component | User action | Expected result | Required role | UI-testable? | Priority | Test status |
 |------|-------------------|-------------|-----------------|---------------|--------------|----------|-------------|
-| Admin | CollectionListPage (`/collections`) | View "My Collections" list | List of owned/administered collections shown, each linking to its detail page | any logged-in user | yes | P2 | |
+| Admin | CollectionListPage (`/collections`) | View "My Collections" list | Collections the user owns, administers (admin_lists group), or has view access to (view_lists group) are shown, each linking to its detail page; superusers see all | any logged-in user | yes | P2 | |
 | Admin | CollectionListPage search input | Type a query into "Search collections..." | URL gets `?search=` param; list re-fetches and filters to matching collections | any logged-in user | yes | P3 | |
 | Admin | CollectionListPage `Paginator` | Click next/prev page controls | Collection list advances/retreats to the requested page | any logged-in user | yes | P3 | |
 | Admin | CollectionListPage `.create-collection-button` | Click "Create New Collection", fill title, submit | New collection appears in list; toast "Collection created" | superuser (`is_app_admin`) | yes | P1 | |
