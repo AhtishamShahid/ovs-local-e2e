@@ -136,6 +136,8 @@ App: **http://ovs.odl.local:8089**
 
 ## Testing
 
+**Pure-UI suite:** A comprehensive Playwright test harness driven by the [feature map](docs/feature-map/) coverage matrix. It exercises the complete OVS UI flow—login, create, upload, transcode, playback—with automated tests and detailed specifications. See [e2e/tests/README.md](e2e/tests/README.md) for run instructions and how to add new specs from the reviewed matrix.
+
 ### A. Automated end-to-end (Playwright)
 Proves the whole flow in a headless browser in ~10s.
 ```bash
