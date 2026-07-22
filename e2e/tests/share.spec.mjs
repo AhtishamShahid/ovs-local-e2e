@@ -36,8 +36,9 @@ test("row46: 'Start at' adds ?start= to URL and embed", async ({ page, playableV
   await detail.shareButton.click();
   const dlg = new ShareVideoDialog(page);
   await expect(dlg.dialog).toBeVisible();
-  await dlg.startCheckbox.click();
-  expect(await dlg.videoUrl.inputValue()).toContain("?start=");
+  // MDC hides the native #start-checkbox input; click the visible .mdc-checkbox control.
+  await dlg.dialog.locator(".mdc-checkbox").first().click();
+  await expect.poll(() => dlg.videoUrl.inputValue(), { timeout: 5_000 }).toContain("?start=");
   expect(await dlg.embedCode.inputValue()).toContain("?start=");
 });
 
