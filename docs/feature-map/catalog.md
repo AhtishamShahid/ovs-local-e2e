@@ -43,6 +43,46 @@ Collection admins can replace an existing video's source file via `handleReplace
 
 ## 2. Viewer / playback
 
+### 2.1 Open a video's watch page
+
+Video cards (`VideoCard`, rendered by `VideoList` inside `CollectionDetailPage`) show a thumbnail and an `<h2><a href={videoUrl} title={video.title}>` title link (`makeVideoUrl`); clicking either navigates to `VideoDetailPage`, the individual watch page for that video. Cards for a video that is still processing or has errored show an in-progress or "Upload failed." message in place of the thumbnail/link instead, so navigation to the watch page is effectively unavailable until transcoding succeeds.
+
+### 2.2 Core playback controls
+
+`VideoPlayer` wraps Video.js 8, configured with a custom `controlBar` (play toggle, volume panel, progress/seek control, remaining-time display, playback-rate menu, captions button, quality selector, fullscreen toggle) and `videojs-hotkeys` for keyboard control (space to play/pause, arrow keys to seek in 5-second steps and adjust volume in 0.1 increments). Play/pause/seek/timeupdate/fullscreen/ended events are sent to Google Analytics, and the current playback position is dispatched into Redux (`videoUi.videoTime`) so other UI — the Share dialog's "Start at" checkbox and the analytics overlay — can read or seek to it.
+
+### 2.3 Adaptive quality selection
+
+For HLS sources, the `videojs-hls-quality-selector` / `@silvermine/videojs-quality-selector` plugins add a "qualitySelector" control to the control bar so a viewer can pick a specific rendition instead of the adaptive-bitrate default. A custom `selectPlaylist` override biases playback toward the highest-bandwidth rendition for the first 10 seconds, then favors the best rendition within the client's measured bandwidth afterward.
+
+### 2.4 Captions / subtitles in-player toggle
+
+`updateSubtitles()` adds a remote text track (`kind: "captions"`) for each `VideoSubtitle` associated with the video, keyed by language, and removes tracks for subtitles that have since been deleted. The "subsCapsButton" control in the control bar lets a viewer turn captions on/off and pick a language when more than one subtitle track is present.
+
+### 2.5 Multi-angle camera switching
+
+For a `video.multiangle` recording, a row of `camera-box` canvas thumbnails renders below the player, one per configured `CANVASES` corner. Clicking a thumbnail (`clickCamera`) crops the underlying video to that corner via CSS transforms and canvas redraw, updates the selected corner in Redux, fires a "changeCameraView" GA event, and swaps in a fullscreen-toggle handler that re-applies the crop on entering/exiting fullscreen.
+
+### 2.6 In-player annotations
+
+When `SETTINGS.FEATURES.VIDEOJS_ANNOTATIONS` is enabled, `VideoPlayer` initializes the `@contently/videojs-annotation-comments` plugin in annotation mode on mount, letting a signed-in viewer add time-anchored comments to the video. This capability is feature-flagged off by default; the component does not otherwise restrict it by role.
+
+### 2.7 Share and embed a video
+
+The "Share" button on `VideoDetailPage` (also reachable via the "Share" item in a `VideoCard`'s overflow menu) opens `ShareVideoDialog`. It shows a read-only "Video URL" field, an optional "Open edX video URL" (the video's `cloudfront_url`, only rendered when present), and a read-only "Embed HTML" textarea containing an `<iframe>` snippet pointed at the video's embed URL. A "Start at ⟨mm:ss⟩" checkbox appends a `?start=<seconds>` query parameter — taken from the player's current playback time — to both the share URL and the embed iframe's `src` when checked.
+
+### 2.8 Deep-linked playback start time
+
+`VideoPlayer` reads a `start` query-string parameter on mount and seeks to that time once the video's metadata has loaded (`this.currentTime(startTime)`), so a URL produced by `ShareVideoDialog`'s "Start at" checkbox resumes playback at the intended point instead of at the beginning.
+
+### 2.9 Download a subtitle file
+
+`VideoSubtitleCard` (rendered on `VideoDetailPage`) shows a download icon (`.download-link`) next to each subtitle track, visible to every viewer regardless of admin status, linking directly to the subtitle file's URL (`makeVideoSubtitleUrl`). Clicking it downloads the raw `.vtt`/`.srt` file; this is the only viewer-facing file download identified in the reviewed components (uploading/deleting subtitles remains admin-only and was covered in section 1.9).
+
+### 2.10 Playback analytics overlay
+
+A collection/video admin (`isAdmin`, derived server-side from `SETTINGS.is_video_admin`) can click "Show/Hide Analytics" on `VideoDetailPage` to toggle `VideoAnalyticsOverlay` on top of the player, which renders `AnalyticsPane` with per-video view analytics. Clicking a point on the analytics timeline calls back into `setVideoTime`, seeking the underlying `VideoPlayer` to that time; the overlay shows a loading indicator while data is fetching and an inline "try again" control if the fetch errors.
+
 ## 3. Embed + public pages
 
 ## 4. Auth & permissions
