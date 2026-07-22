@@ -85,4 +85,24 @@ A collection/video admin (`isAdmin`, derived server-side from `SETTINGS.is_video
 
 ## 3. Embed + public pages
 
+### 3.1 Standalone video embed
+
+`VideoEmbed` (`ui/views.py`, template `ui/video_embed.html`, route `/videos/<key>/embed/`) mounts `VideoEmbedPage` (`static/js/containers/VideoEmbedPage.js`), which renders only `VideoPlayer` with `embed={true}` — no `OVSToolbar`, `Drawer`, or `Footer` chrome. The Django view is decorated `@xframe_options_exempt`, so unlike the rest of the site the embed route can legitimately be loaded inside a third-party `<iframe>` (the exact use case `ShareVideoDialog`'s "Embed HTML" snippet, covered in section 2.7, targets). Like `VideoDetail`, `VideoEmbed.get()` runs `conditional_response()`, which checks `ui_permissions.has_video_view_permission`: an anonymous viewer of a private video is redirected to login, an authenticated viewer without permission gets a 403 (`PermissionDenied`), and a permitted/public viewer gets the page. `VideoEmbedPage` shows the same processing/error placeholder messages as the watch page when the video isn't in a ready state.
+
+### 3.2 Legacy TechTV embed and detail routes
+
+`TechTVEmbed` and `TechTVDetail` (`ui/views.py`) subclass `VideoEmbed`/`VideoDetail` respectively, overriding only how the video is looked up — via `TechTVVideo.objects.filter(ttv_id=...)` keyed on the legacy numeric TechTV ID (route `/embeds/<ttv_id>/`, name `techtv-embed`) or `/videos/<ttv_id>` (name `techtv-detail`) — rather than by the current UUID `key`. Once the underlying `Video` is resolved, both reuse the same `VideoEmbedPage`/`VideoDetailPage` React containers and the same `conditional_response()` permission gate as their non-legacy counterparts, so old TechTV-era links keep working without a separate UI implementation. (`TechTVPrivateDetail` and `TechTVDownload` exist for the equivalent private-token and download legacy routes but fall outside this section's route list.)
+
+### 3.3 Help page
+
+`HelpPageView` (route `/help/`, template `ui/help.html`) renders `HelpPage` (`static/js/containers/HelpPage.js`), which wraps `FAQ` (`static/js/components/FAQ.js`) in the standard `WithDrawer` chrome (toolbar, drawer, footer — see 3.5). `FAQ` renders each section of `sectionFAQs` (`static/js/data/faqs.js` — currently "General Questions", "Automated Video Lecture Capture", "Uploading Video and Managing Collections", and "Accessibility") as a list of collapsible question rows; clicking a row's icon/text dispatches `toggleFAQVisibility`, flipping that question's entry in the `FAQVisibility` Redux map to show or hide its answer. A final entry below the FAQ sections links to `/terms/`. The page requires no authentication.
+
+### 3.4 Terms of Service page
+
+`TermsOfServicePageView` (route `/terms/`, template `ui/terms.html`) renders `TermsPage` (`static/js/containers/TermsPage.js`), which — also wrapped in `WithDrawer` — displays a long, static Terms of Use document (last updated January 10, 2018) covering acceptable use, video retention/storage windows, authentication via MIT Touchstone, privacy, licensing, prohibited content, and legal boilerplate. There is no interactive state beyond page load; the content is fixed JSX with a handful of outbound links (MIT copyright guidelines, YouTube ToS, Touchstone account/rules pages, `mailto:odl-video-support@mit.edu`).
+
+### 3.5 Shared public-page chrome
+
+`HelpPage` and `TermsPage` (and every other non-embed page) render through `WithDrawer` (`static/js/containers/WithDrawer.js`), which composes `OVSToolbar` (MIT logo linking to mit.edu, "ODL Video Services" title linking to `/`), the slide-out `Drawer` (`static/js/components/material/Drawer.js`), and `Footer` (`static/js/components/Footer.js`). The `Drawer` shows the current user's email/username (or "Not logged in"), a "My Collections" link to `/collections/`, up to 10 recently-loaded collections, a "Help" link to `/help/`, and — only when `SETTINGS.user` is set — a "Log out" link to `/logout/`; the actual login/logout request/redirect flow is out of scope here and covered by Task 5 (Auth). `Footer` renders on every page and shows the MIT logo/link, "MIT Open Learning", "ODL Video Services Terms of Service" (`/terms/`), a "Contact Us" `mailto:` link (`SETTINGS.support_email_address`), an "Accessibility" link, and a copyright line with the current year. The embed page (3.1) is the one exception that renders none of this chrome.
+
 ## 4. Auth & permissions
